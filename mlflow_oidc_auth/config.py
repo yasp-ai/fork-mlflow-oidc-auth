@@ -86,6 +86,10 @@ class AppConfig:
         self.OIDC_ADMIN_GROUP_NAME = config_manager.get_list("OIDC_ADMIN_GROUP_NAME", default=["mlflow-admin"])
         self.OIDC_GROUP_DETECTION_PLUGIN = config_manager.get("OIDC_GROUP_DETECTION_PLUGIN")
 
+        # Google OIDC Compatibility settings
+        self.OIDC_CALLBACK_LISTENER_PATH = config_manager.get("OIDC_CALLBACK_LISTENER_PATH", "/callback")
+        self.OIDC_SKIP_GROUP_CHECK = config_manager.get_bool("OIDC_SKIP_GROUP_CHECK", default=False)
+
         # Database migration settings
         self.OIDC_ALEMBIC_VERSION_TABLE = config_manager.get("OIDC_ALEMBIC_VERSION_TABLE", "alembic_version")
 

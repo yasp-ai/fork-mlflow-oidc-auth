@@ -26,8 +26,7 @@ auth_router = APIRouter(
     tags=["auth"],
     responses={404: {"description": "Not found"}},
 )
-
-CALLBACK = "/callback"
+CALLBACK = config.OIDC_CALLBACK_LISTENER_PATH
 LOGIN = "/login"
 LOGOUT = "/logout"
 AUTH_STATUS = "/auth/status"
@@ -408,21 +407,26 @@ async def _process_oidc_callback_fastapi(request: Request, session) -> tuple[Opt
             import mlflow_oidc_auth.user as user_module
 
             # Get user groups
-            if config.OIDC_GROUP_DETECTION_PLUGIN:
-                user_groups = importlib.import_module(config.OIDC_GROUP_DETECTION_PLUGIN).get_user_groups(access_token)
+            # Google OIDC Compatibility: optionally skip group checking
+            if config.OIDC_SKIP_GROUP_CHECK:
+                logger.debug("Group checking disabled (OIDC_SKIP_GROUP_CHECK=true)")
+                user_groups = []
+                is_admin = False
             else:
-                user_groups = userinfo.get(config.OIDC_GROUPS_ATTRIBUTE, [])
+                if config.OIDC_GROUP_DETECTION_PLUGIN:
+                    user_groups = importlib.import_module(config.OIDC_GROUP_DETECTION_PLUGIN).get_user_groups(access_token)
+                else:
+                    user_groups = userinfo.get(config.OIDC_GROUPS_ATTRIBUTE, [])
 
-            logger.debug(f"User groups: {user_groups}")
+                logger.debug(f"User groups: {user_groups}")
 
-            # Check authorization
-            # Determine admin and allowed groups
-            is_admin = any(group in user_groups for group in config.OIDC_ADMIN_GROUP_NAME)
-            if not is_admin and not any(group in user_groups for group in config.OIDC_GROUP_NAME):
-                errors.append("User is not allowed to login")
-                return None, errors
+                # Check authorization
+                # Determine admin and allowed groups
+                is_admin = any(group in user_groups for group in config.OIDC_ADMIN_GROUP_NAME)
+                if not is_admin and not any(group in user_groups for group in config.OIDC_GROUP_NAME):
+                    errors.append("User is not allowed to login")
+                    return None, errors            # Create/update user and groups using user_module so monkeypatched functions are used in tests
 
-            # Create/update user and groups using user_module so monkeypatched functions are used in tests
             user_module.create_user(username=email.lower(), display_name=display_name, is_admin=is_admin)
             user_module.populate_groups(group_names=user_groups)
             user_module.update_user(username=email.lower(), group_names=user_groups)

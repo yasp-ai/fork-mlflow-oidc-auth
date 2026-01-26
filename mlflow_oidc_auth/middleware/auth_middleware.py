@@ -46,7 +46,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         Returns:
             True if the route is unprotected, False otherwise
         """
-        unprotected_prefixes = ("/health", "/login", "/callback", "/oidc/static", "/metrics", "/docs", "/redoc", "/openapi.json", "/oidc/ui")
+        unprotected_prefixes = ("/health", "/login", config.OIDC_CALLBACK_LISTENER_PATH, "/oidc/static", "/metrics", "/docs", "/redoc", "/openapi.json", "/oidc/ui")
         return path.startswith(unprotected_prefixes)
 
     async def _authenticate_basic_auth(self, auth_header: str) -> Tuple[bool, Optional[str], str]:
